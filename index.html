@@ -1,0 +1,168 @@
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bot de Trading - TradingView</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="logo">TradingBot Pro</h1>
+                <div class="header-controls">
+                    <button id="exchangeConfigBtn" class="btn btn-outline">
+                        <span class="btn-icon">⚙️</span>
+                        Configurar Exchange
+                    </button>
+                    <div class="status-indicator">
+                        <div class="status-dot" id="statusDot"></div>
+                        <span id="statusText">Desconectado</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Trading Chart -->
+            <div class="chart-container">
+                <div class="tradingview-widget-container" style="height:100%;width:100%">
+                    <div class="tradingview-widget-container__widget" style="height:calc(100% - 32px);width:100%"></div>
+                    <div class="tradingview-widget-copyright">
+                        <a href="https://www.tradingview.com/symbols/BINANCE-BTCUSDT/?exchange=BINANCE" rel="noopener nofollow" target="_blank">
+                            <span class="blue-text">BTCUSDT chart by TradingView</span>
+                        </a>
+                    </div>
+                    <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
+                    {
+                        "allow_symbol_change": true,
+                        "calendar": false,
+                        "details": false,
+                        "hide_side_toolbar": false,
+                        "hide_top_toolbar": false,
+                        "hide_legend": false,
+                        "hide_volume": false,
+                        "hotlist": false,
+                        "interval": "15",
+                        "locale": "pt",
+                        "save_image": true,
+                        "style": "1",
+                        "symbol": "BINANCE:BTCUSDT",
+                        "theme": "dark",
+                        "timezone": "America/Sao_Paulo",
+                        "backgroundColor": "#0F0F0F",
+                        "gridColor": "rgba(242, 242, 242, 0.06)",
+                        "watchlist": [],
+                        "withdateranges": true,
+                        "compareSymbols": [],
+                        "studies": ["BB@tv-basicstudies", "RSI@tv-basicstudies", "MACD@tv-basicstudies"],
+                        "autosize": true
+                    }
+                    </script>
+                </div>
+            </div>
+
+            <!-- Trading Panel -->
+            <div class="trading-panel">
+                <!-- Bot Controls -->
+                <div class="panel-section">
+                    <h3 class="panel-title">Controles do Bot</h3>
+                    <div class="controls-grid">
+                        <button id="startBot" class="btn btn-primary">
+                            <span class="btn-icon">▶</span>
+                            Iniciar Bot
+                        </button>
+                        <button id="stopBot" class="btn btn-danger" disabled>
+                            <span class="btn-icon">⏸</span>
+                            Parar Bot
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Strategy Configuration -->
+                <div class="panel-section">
+                    <h3 class="panel-title">Configuração da Estratégia</h3>
+                    <div class="config-form">
+                        <div class="form-group">
+                            <label for="strategy">Estratégia:</label>
+                            <select id="strategy" class="form-control">
+                                <option value="scalping">Scalping (RSI + Bollinger)</option>
+                                <option value="swing">Swing Trading (MACD)</option>
+                                <option value="grid">Grid Trading</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="investment">Valor por Trade (USDT):</label>
+                            <input type="number" id="investment" class="form-control" value="10" min="1" step="0.01">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="stopLoss">Stop Loss (%):</label>
+                            <input type="number" id="stopLoss" class="form-control" value="2" min="0.1" step="0.1">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="takeProfit">Take Profit (%):</label>
+                            <input type="number" id="takeProfit" class="form-control" value="3" min="0.1" step="0.1">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="displayCurrency">Moeda de Exibição:</label>
+                            <select id="displayCurrency" class="form-control">
+                                <option value="USD">USD - Dólar Americano ($)</option>
+                                <option value="EUR">EUR - Euro (€)</option>
+                                <option value="BRL">BRL - Real Brasileiro (R$)</option>
+                                <option value="USDT">USDT - Tether USD</option>
+                                <option value="BTC">BTC - Bitcoin (₿)</option>
+                                <option value="ETH">ETH - Ethereum (Ξ)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Portfolio Overview -->
+                <div class="panel-section">
+                    <h3 class="panel-title">Portfólio</h3>
+                    <div class="portfolio-stats">
+                        <div class="stat-item">
+                            <span class="stat-label">Saldo Total:</span>
+                            <span class="stat-value" id="totalBalance">$0.00</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">P&L Hoje:</span>
+                            <span class="stat-value pnl" id="dailyPnL">+$0.00</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Trades Hoje:</span>
+                            <span class="stat-value" id="tradesCount">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Taxa de Acerto:</span>
+                            <span class="stat-value" id="winRate">0%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Trading History -->
+                <div class="panel-section">
+                    <h3 class="panel-title">Histórico de Trades</h3>
+                    <div class="trades-list" id="tradesList">
+                        <div class="no-trades">Nenhum trade realizado ainda</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notifications -->
+        <div id="notifications" class="notifications-container"></div>
+    </div>
+
+    <script type="module" src="script.js"></script>
+</body>
+</html>

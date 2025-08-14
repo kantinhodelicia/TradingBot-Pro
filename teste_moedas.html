@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste das Funcionalidades de Moedas</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .currency-selector {
+            margin: 20px 0;
+        }
+        select {
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 200px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .result {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+            border-left: 4px solid #007bff;
+        }
+        .error {
+            border-left-color: #dc3545;
+            background: #f8d7da;
+        }
+        .success {
+            border-left-color: #28a745;
+            background: #d4edda;
+        }
+        .currency-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .currency-card {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 4px;
+            text-align: center;
+        }
+        .currency-symbol {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .currency-name {
+            font-size: 14px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Teste das Funcionalidades de Moedas</h1>
+    
+    <div class="container">
+        <h2>Seletor de Moeda</h2>
+        <div class="currency-selector">
+            <label for="currencySelect">Escolha a moeda de exibição:</label><br>
+            <select id="currencySelect">
+                <option value="USD">USD - Dólar Americano ($)</option>
+                <option value="EUR">EUR - Euro (€)</option>
+                <option value="BRL">BRL - Real Brasileiro (R$)</option>
+                <option value="USDT">USDT - Tether USD</option>
+                <option value="BTC">BTC - Bitcoin (₿)</option>
+                <option value="ETH">ETH - Ethereum (Ξ)</option>
+            </select>
+        </div>
+        
+        <button onclick="testarMudancaMoeda()">Testar Mudança de Moeda</button>
+        <button onclick="testarConversao()">Testar Conversão</button>
+        <button onclick="testarRelatorio()">Testar Relatório</button>
+        <button onclick="limparResultados()">Limpar Resultados</button>
+    </div>
+
+    <div class="container">
+        <h2>Informações das Moedas Suportadas</h2>
+        <div class="currency-info" id="currencyInfo">
+            <!-- Será preenchido dinamicamente -->
+        </div>
+    </div>
+
+    <div class="container">
+        <h2>Resultados dos Testes</h2>
+        <div id="testResults">
+            <p>Execute os testes para ver os resultados aqui.</p>
+        </div>
+    </div>
+
+    <script type="module">
+        import { ReportingSystem } from './reportingSystem.js';
+        import { currencyManager } from './currencyManager.js';
+
+        // Variáveis globais para os testes
+        let reportingSystem = null;
+        let currentCurrency = 'USD';
+
+        // Inicializar o sistema
+        async function inicializarSistema() {
+            try {
+                console.log('Inicializando sistema de relatórios...');
+                reportingSystem = new ReportingSystem();
+                
+                // Aguardar inicialização
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                
+                console.log('Sistema inicializado com sucesso!');
+                mostrarResultado('Sistema de relatórios inicializado com sucesso!', 'success');
+                
+                // Carregar informações das moedas
+                carregarInformacoesMoedas();
+                
+            } catch (error) {
+                console.error('Erro ao inicializar:', error);
+                mostrarResultado(`Erro ao inicializar: ${error.message}`, 'error');
+            }
+        }
+
+        // Carregar informações das moedas
+        function carregarInformacoesMoedas() {
+            try {
+                const currencies = currencyManager.getSupportedCurrencies();
+                const container = document.getElementById('currencyInfo');
+                
+                container.innerHTML = currencies.map(currency => `
+                    <div class="currency-card">
+                        <div class="currency-symbol">${currency.symbol}</div>
+                        <div class="currency-name">${currency.name}</div>
+                        <div style="font-size: 12px; color: #999;">${currency.code}</div>
+                    </div>
+                `).join('');
+                
+            } catch (error) {
+                console.error('Erro ao carregar moedas:', error);
+            }
+        }
+
+        // Testar mudança de moeda
+        window.testarMudancaMoeda = async function() {
+            if (!reportingSystem) {
+                mostrarResultado('Sistema não inicializado. Aguarde...', 'error');
+                return;
+            }
+
+            const currencySelect = document.getElementById('currencySelect');
+            const selectedCurrency = currencySelect.value;
+            
+            try {
+                console.log(`Alterando moeda para: ${selectedCurrency}`);
+                
+                const currencyInfo = reportingSystem.setDisplayCurrency(selectedCurrency);
+                currentCurrency = selectedCurrency;
+                
+                mostrarResultado(
+                    `✓ Moeda alterada para: ${currencyInfo.name} (${currencyInfo.symbol})<br>
+                     Precisão: ${currencyInfo.precision}`, 
+                    'success'
+                );
+                
+                // Atualizar título da página
+                document.title = `Teste Moedas - ${currencyInfo.symbol} ${currencyInfo.name}`;
+                
+            } catch (error) {
+                console.error('Erro ao alterar moeda:', error);
+                mostrarResultado(`✗ Erro ao alterar moeda: ${error.message}`, 'error');
+            }
+        };
+
+        // Testar conversão
+        window.testarConversao = async function() {
+            if (!reportingSystem) {
+                mostrarResultado('Sistema não inicializado. Aguarde...', 'error');
+                return;
+            }
+
+            try {
+                const testAmount = 1000;
+                const testCurrency = 'USD';
+                
+                console.log(`Testando conversão de ${testAmount} ${testCurrency}`);
+                
+                // Converter para moeda atual
+                const converted = reportingSystem.convertToDisplayCurrency(testAmount, testCurrency);
+                const formatted = reportingSystem.formatForDisplay(testAmount, testCurrency);
+                
+                mostrarResultado(
+                    `✓ Conversão bem-sucedida:<br>
+                     ${testAmount} ${testCurrency} = ${formatted}<br>
+                     Valor convertido: ${converted}`, 
+                    'success'
+                );
+                
+            } catch (error) {
+                console.error('Erro na conversão:', error);
+                mostrarResultado(`✗ Erro na conversão: ${error.message}`, 'error');
+            }
+        };
+
+        // Testar geração de relatório
+        window.testarRelatorio = async function() {
+            if (!reportingSystem) {
+                mostrarResultado('Sistema não inicializado. Aguarde...', 'error');
+                return;
+            }
+
+            try {
+                console.log('Gerando relatório de teste...');
+                
+                // Dados de exemplo
+                const dadosTeste = {
+                    trades: [
+                        { symbol: 'BTCUSDT', side: 'buy', quantity: 0.1, price: 45000, pnl: 500, timestamp: Date.now() }
+                    ],
+                    performance: {
+                        initialBalance: 10000,
+                        currentBalance: 10550,
+                        equity: [10000, 10100, 10200, 10300, 10400, 10550]
+                    },
+                    indicators: {
+                        rsi: [65, 70, 75, 60, 55, 50],
+                        macd: [0.5, 0.6, 0.7, 0.4, 0.3, 0.2]
+                    }
+                };
+                
+                // Gerar relatório
+                const report = await reportingSystem.generateAIReport(dadosTeste, {
+                    includeAI: false, // Sem IA para teste mais rápido
+                    analysisType: 'comprehensive'
+                });
+                
+                mostrarResultado(
+                    `✓ Relatório gerado com sucesso!<br>
+                     Nome: ${report.name}<br>
+                     Moeda: ${report.summary.currency?.displayCurrency || 'N/A'}<br>
+                     Seções: ${Object.keys(report.sections).length}<br>
+                     Charts: ${Object.keys(report.charts).length}`, 
+                    'success'
+                );
+                
+                // Mostrar informações de moeda se disponível
+                if (report.summary.currency) {
+                    const currency = report.summary.currency;
+                    mostrarResultado(
+                        `📊 Informações de Moeda:<br>
+                         Moeda de exibição: ${currency.displayCurrency}<br>
+                         Nome: ${currency.currencyInfo.name}<br>
+                         Símbolo: ${currency.currencyInfo.symbol}<br>
+                         Taxas atualizadas em: ${new Date(currency.lastUpdate).toLocaleString()}`, 
+                        'success'
+                    );
+                }
+                
+            } catch (error) {
+                console.error('Erro ao gerar relatório:', error);
+                mostrarResultado(`✗ Erro ao gerar relatório: ${error.message}`, 'error');
+            }
+        };
+
+        // Limpar resultados
+        window.limparResultados = function() {
+            document.getElementById('testResults').innerHTML = '<p>Resultados limpos.</p>';
+        };
+
+        // Função auxiliar para mostrar resultados
+        function mostrarResultado(mensagem, tipo = 'info') {
+            const container = document.getElementById('testResults');
+            const resultado = document.createElement('div');
+            resultado.className = `result ${tipo}`;
+            resultado.innerHTML = `
+                <strong>[${new Date().toLocaleTimeString()}]</strong><br>
+                ${mensagem}
+            `;
+            
+            container.appendChild(resultado);
+            
+            // Scroll para o resultado
+            resultado.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Inicializar quando a página carregar
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('Página carregada, inicializando sistema...');
+            inicializarSistema();
+        });
+    </script>
+</body>
+</html>
