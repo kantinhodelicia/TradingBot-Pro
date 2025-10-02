@@ -1,3 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Snake Game</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <h1>🐍 Snake</h1>
+      <div class="scoreboard">
+        <span>Pontos:</span>
+        <strong id="score">0</strong>
+      </div>
+    </header>
+
+    <main class="game-wrap">
+      <canvas id="game" width="480" height="480" aria-label="Tabuleiro do jogo"></canvas>
+      <div id="overlay" class="overlay hidden" role="dialog" aria-live="assertive">
+        <div class="overlay-card">
+          <h2 id="overlay-title">Game Over</h2>
+          <p id="overlay-subtitle">Pressione Espaço para jogar novamente</p>
+          <button id="restart" class="btn">Reiniciar</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="app-footer">
+      <p>Dicas: use as setas para mover. Evite bater nas paredes e em si mesma!</p>
+    </footer>
+
+    <script src="./script.js"></script>
+  </body>
+  </html>
+
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
