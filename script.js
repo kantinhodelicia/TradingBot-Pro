@@ -1,3 +1,273 @@
+// Snake Game - HTML5 Canvas
+// Código limpo e comentado para fácil entendimento e modificação
+
+(function () {
+  'use strict';
+
+  // -----------------------------
+  // Configurações do jogo
+  // -----------------------------
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const overlay = document.getElementById('overlay');
+  const restartBtn = document.getElementById('restart');
+  const scoreEl = document.getElementById('score');
+
+  // O jogo usa uma grade (grid). O tamanho do bloco controla a velocidade visual.
+  const CELL_SIZE = 24; // px por célula
+  const GRID_COLS = Math.floor(canvas.width / CELL_SIZE);
+  const GRID_ROWS = Math.floor(canvas.height / CELL_SIZE);
+
+  // Cores vivas para corpo e comida
+  const COLOR_BG = '#0f162e';
+  const COLOR_SNAKE = '#22d3ee';
+  const COLOR_SNAKE_HEAD = '#7c3aed';
+  const COLOR_FOOD = '#34d399';
+  const COLOR_GRID = 'rgba(255,255,255,0.06)';
+
+  // Estado do jogo
+  let snake = []; // array de segmentos {x, y}
+  let direction = { x: 1, y: 0 }; // movendo para a direita por padrão
+  let nextDirection = { x: 1, y: 0 }; // usado para evitar reversão imediata
+  let food = { x: 0, y: 0 };
+  let score = 0;
+  let isRunning = false;
+  let lastFrameTime = 0;
+  let stepIntervalMs = 120; // menor = mais rápido
+
+  // -----------------------------
+  // Utilidades
+  // -----------------------------
+  function randomInt(minInclusive, maxInclusive) {
+    return Math.floor(Math.random() * (maxInclusive - minInclusive + 1)) + minInclusive;
+  }
+
+  function positionsEqual(a, b) {
+    return a.x === b.x && a.y === b.y;
+  }
+
+  function snakeOccupies(pos) {
+    return snake.some(seg => positionsEqual(seg, pos));
+  }
+
+  // Gera uma posição livre para a comida
+  function spawnFood() {
+    let candidate;
+    do {
+      candidate = {
+        x: randomInt(0, GRID_COLS - 1),
+        y: randomInt(0, GRID_ROWS - 1)
+      };
+    } while (snakeOccupies(candidate));
+    food = candidate;
+  }
+
+  // -----------------------------
+  // Inicialização e reset
+  // -----------------------------
+  function resetGame() {
+    const startX = Math.floor(GRID_COLS / 3);
+    const startY = Math.floor(GRID_ROWS / 2);
+    snake = [
+      { x: startX, y: startY },
+      { x: startX - 1, y: startY },
+      { x: startX - 2, y: startY }
+    ];
+    direction = { x: 1, y: 0 };
+    nextDirection = { x: 1, y: 0 };
+    score = 0;
+    scoreEl.textContent = String(score);
+    spawnFood();
+    isRunning = true;
+    lastFrameTime = 0;
+    overlay.classList.add('hidden');
+  }
+
+  // -----------------------------
+  // Entrada (teclado)
+  // -----------------------------
+  // Evita reversão direta: não pode ir imediatamente para a direção oposta
+  function setDirection(dx, dy) {
+    const isOpposite = (dx === -direction.x && dy === -direction.y);
+    if (isOpposite) return;
+    nextDirection = { x: dx, y: dy };
+  }
+
+  window.addEventListener('keydown', (e) => {
+    switch (e.key) {
+      case 'ArrowUp':
+      case 'w':
+      case 'W':
+        setDirection(0, -1);
+        break;
+      case 'ArrowDown':
+      case 's':
+      case 'S':
+        setDirection(0, 1);
+        break;
+      case 'ArrowLeft':
+      case 'a':
+      case 'A':
+        setDirection(-1, 0);
+        break;
+      case 'ArrowRight':
+      case 'd':
+      case 'D':
+        setDirection(1, 0);
+        break;
+      case ' ': // Espaço reinicia após game over
+        if (!isRunning) resetGame();
+        break;
+    }
+  });
+
+  restartBtn.addEventListener('click', () => {
+    if (!isRunning) resetGame();
+  });
+
+  // -----------------------------
+  // Lógica de atualização do jogo
+  // -----------------------------
+  function update() {
+    // aplica próxima direção (definida no keydown)
+    direction = nextDirection;
+
+    const head = snake[0];
+    const newHead = {
+      x: head.x + direction.x,
+      y: head.y + direction.y
+    };
+
+    // Colisão com paredes
+    const hitWall = newHead.x < 0 || newHead.x >= GRID_COLS || newHead.y < 0 || newHead.y >= GRID_ROWS;
+    if (hitWall) {
+      return gameOver();
+    }
+
+    // Colisão com o próprio corpo
+    if (snake.some(seg => positionsEqual(seg, newHead))) {
+      return gameOver();
+    }
+
+    // Movimenta a cobra
+    snake.unshift(newHead); // adiciona nova cabeça
+
+    // Comeu a comida?
+    const ateFood = positionsEqual(newHead, food);
+    if (ateFood) {
+      score += 10;
+      scoreEl.textContent = String(score);
+      // acelera levemente com o progresso, até um mínimo
+      stepIntervalMs = Math.max(70, stepIntervalMs - 2);
+      spawnFood();
+    } else {
+      snake.pop(); // remove o último segmento se não comeu
+    }
+  }
+
+  function gameOver() {
+    isRunning = false;
+    document.getElementById('overlay-title').textContent = 'Game Over';
+    document.getElementById('overlay-subtitle').textContent = 'Pressione Espaço para jogar novamente';
+    overlay.classList.remove('hidden');
+  }
+
+  // -----------------------------
+  // Renderização
+  // -----------------------------
+  function drawGrid() {
+    ctx.strokeStyle = COLOR_GRID;
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= GRID_COLS; x++) {
+      ctx.beginPath();
+      ctx.moveTo(x * CELL_SIZE + 0.5, 0);
+      ctx.lineTo(x * CELL_SIZE + 0.5, canvas.height);
+      ctx.stroke();
+    }
+    for (let y = 0; y <= GRID_ROWS; y++) {
+      ctx.beginPath();
+      ctx.moveTo(0, y * CELL_SIZE + 0.5);
+      ctx.lineTo(canvas.width, y * CELL_SIZE + 0.5);
+      ctx.stroke();
+    }
+  }
+
+  function clearBoard() {
+    ctx.fillStyle = COLOR_BG;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
+  function drawFood() {
+    const pad = 4; // arredonda a comida
+    const x = food.x * CELL_SIZE + pad;
+    const y = food.y * CELL_SIZE + pad;
+    const size = CELL_SIZE - pad * 2;
+    ctx.fillStyle = COLOR_FOOD;
+    roundRect(ctx, x, y, size, size, 6, true, false);
+  }
+
+  function drawSnake() {
+    for (let i = 0; i < snake.length; i++) {
+      const segment = snake[i];
+      const x = segment.x * CELL_SIZE;
+      const y = segment.y * CELL_SIZE;
+      const isHead = i === 0;
+      const pad = isHead ? 1 : 2;
+      const size = CELL_SIZE - pad * 2;
+      ctx.fillStyle = isHead ? COLOR_SNAKE_HEAD : COLOR_SNAKE;
+      roundRect(ctx, x + pad, y + pad, size, size, isHead ? 6 : 4, true, false);
+    }
+  }
+
+  // Desenha um retângulo com cantos arredondados
+  function roundRect(ctx, x, y, w, h, r, fill, stroke) {
+    if (typeof r === 'number') {
+      r = { tl: r, tr: r, br: r, bl: r };
+    }
+    ctx.beginPath();
+    ctx.moveTo(x + r.tl, y);
+    ctx.lineTo(x + w - r.tr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r.tr);
+    ctx.lineTo(x + w, y + h - r.br);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r.br, y + h);
+    ctx.lineTo(x + r.bl, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r.bl);
+    ctx.lineTo(x, y + r.tl);
+    ctx.quadraticCurveTo(x, y, x + r.tl, y);
+    ctx.closePath();
+    if (fill) ctx.fill();
+    if (stroke) ctx.stroke();
+  }
+
+  function render() {
+    clearBoard();
+    drawGrid();
+    drawFood();
+    drawSnake();
+  }
+
+  // -----------------------------
+  // Game loop com delta time
+  // -----------------------------
+  function loop(now) {
+    if (!lastFrameTime) lastFrameTime = now;
+    const delta = now - lastFrameTime;
+    if (isRunning && delta >= stepIntervalMs) {
+      update();
+      render();
+      lastFrameTime = now;
+    } else if (!isRunning) {
+      // Render estático quando parado, para mostrar estado final
+      render();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  // Inicia o jogo
+  resetGame();
+  requestAnimationFrame(loop);
+})();
+
 import ExchangeService from './exchangeService.js';
 import ExchangeModal from './exchangeModal.js';
 
